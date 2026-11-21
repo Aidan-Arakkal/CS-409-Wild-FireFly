@@ -87,5 +87,31 @@ const SightingsAPI = {
         return api('/sightings', { method: 'POST', body: form }).then((res) => res.data);
     },
 
+    update: async (id, fields) => {
+        const form = new FormData();
+
+        form.append('sightingUser', fields.userId);
+        form.append('species', fields.species);
+        form.append('description', fields.description || '');
+        form.append('placeName', fields.placeName || '');
+        form.append('latitude', fields.latitude);
+        form.append('longitude', fields.longitude);
+
+        if (fields.imageFile) {
+            form.append(
+                'image',
+                await downscaleImage(fields.imageFile),
+                'sighting.jpg'
+            );
+        }
+
+        const response = await api('/sightings/' + id, {
+            method: 'PUT',
+            body: form
+        });
+
+        return response.data;
+    },
+
     remove: (id) => api('/sightings/' + id, { method: 'DELETE' })
 };

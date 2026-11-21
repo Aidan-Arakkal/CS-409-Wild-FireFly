@@ -282,6 +282,8 @@ function openMemory(card) {
         !Array.from(mapSelect.options).some((o) => o.value === getCardValue(card, 'location'));
     document.getElementById('delete-sighting').hidden = usingMock;
 
+    document.getElementById('edit-sighting').hidden = usingMock;
+
     detailDialog.showModal();
 }
 
@@ -355,6 +357,7 @@ function openJournal() {
 const addDialog = document.getElementById('add-dialog');
 const addForm = document.getElementById('add-form');
 const addStatus = document.getElementById('add-status');
+let editingSightingId = null;
 
 function showJournalMessage(message) {
     const messageElement = document.getElementById('journal-message');
@@ -370,20 +373,65 @@ function openAdd() {
         );
         return;
     }
+
+    editingSightingId = null;
     addForm.reset();
+
+    document.getElementById('add-title').textContent = 'Add a sighting';
+    addForm.querySelector('[type="submit"]').textContent = 'Save sighting';
+
     addStatus.textContent = '';
     addDialog.showModal();
 }
 
-addForm.addEventListener('submit', async (event) => {
+function openEdit() {
+    if (usingMock || !selectedCard) {
+        return;
+    }
+
+    const sighting = sightings.find(function (item) {
+        return item._id === selectedCard.dataset.id;
+    });
+
+    if (!sighting) {
+        return;
+    }
+
+    editingSightingId = sighting._id;
+    addForm.reset();
+
+    addForm.elements.species.value = sighting.species || '';
+    addForm.elements.locationName.value = sighting.location.name || '';
+    addForm.elements.lat.value = sighting.location.lat ?? '';
+    addForm.elements.lng.value = sighting.location.lng ?? '';
+    addForm.elements.notes.value = sighting.notes || '';
+
+    document.getElementById('add-title').textContent = 'Edit sighting';
+    addForm.querySelector('[type="submit"]').textContent = 'Save changes';
+
+    addStatus.textContent =
+        'Leave the photo empty to keep your current image.';
+
+    closeMemory();
+    addDialog.showModal();
+}
+
+addForm.addEventListener('submit', async function (event) {
     event.preventDefault();
-    const submit = addForm.querySelector('[type=submit]');
+
+    const submit = addForm.querySelector('[type="submit"]');
+    const cancel = document.getElementById('cancel-add');
+    const sightingId = editingSightingId;
+
     submit.disabled = true;
+    cancel.disabled = true;
     addStatus.textContent = 'Saving…';
+
     try {
         const fields = new FormData(addForm);
         const photo = fields.get('photo');
-        const created = await SightingsAPI.create({
+
+        const sightingData = {
             userId: currentUser.id,
             species: fields.get('species'),
             description: fields.get('notes'),
@@ -391,14 +439,44 @@ addForm.addEventListener('submit', async (event) => {
             latitude: fields.get('lat'),
             longitude: fields.get('lng'),
             imageFile: photo && photo.size ? photo : null
-        });
-        sightings = [fromApi(created), ...sightings];
+        };
+
+        if (sightingId) {
+            const updated = await SightingsAPI.update(
+                sightingId,
+                sightingData
+            );
+
+            sightings = sightings.map(function (sighting) {
+                if (sighting._id === sightingId) {
+                    return fromApi(updated);
+                }
+
+                return sighting;
+            });
+        } else {
+            const created = await SightingsAPI.create(sightingData);
+            sightings = [fromApi(created), ...sightings];
+        }
+
         render();
         addDialog.close();
+        editingSightingId = null;
+
+        showJournalMessage(
+            sightingId ? 'Sighting updated.' : 'Sighting added.'
+        );
     } catch (error) {
         addStatus.textContent = error.message;
     } finally {
         submit.disabled = false;
+        cancel.disabled = false;
+    }
+});
+
+addDialog.addEventListener('cancel', function (event) {
+    if (addForm.querySelector('[type="submit"]').disabled) {
+        event.preventDefault();
     }
 });
 
@@ -495,6 +573,7 @@ document.getElementById('clear-search').addEventListener('click', clearSearch);
 document.getElementById('close-detail').addEventListener('click', closeMemory);
 document.getElementById('show-on-map').addEventListener('click', showMemoryOnMap);
 document.getElementById('journal-button').addEventListener('click', openJournal);
+document.getElementById('edit-sighting').addEventListener('click', openEdit);
 
 function setupDropdown(selectId, dropdownId, optionsId, valueId) {
     const select = document.getElementById(selectId);

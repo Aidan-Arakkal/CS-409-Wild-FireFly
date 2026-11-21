@@ -562,6 +562,13 @@ dialog::backdrop {
     min-height: 52px;
 }
 
+.delete-action {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 200px;
+    max-width: 100%;
+}
+
 #add-form label {
     display: block;
     margin-top: 20px;
