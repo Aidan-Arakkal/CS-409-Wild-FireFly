@@ -35,6 +35,17 @@ async function authRequest(action, fields) {
 
 function bindForm(id, onSuccess) {
     const form = document.getElementById(id);
+
+    form.addEventListener('invalid', (event) => {
+        event.preventDefault();
+
+        const field = event.target;
+        if (field === form.querySelector(':invalid')) {
+            statusMessage.textContent = field.validationMessage;
+            field.focus();
+        }
+    }, true);
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const button = form.querySelector('button');
