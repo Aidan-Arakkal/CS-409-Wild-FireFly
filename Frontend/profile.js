@@ -513,33 +513,19 @@ async function fetchLocalSpeciesByCoords(lat, lng) {
 }
 
 function loadLocalSpeciesForForm() {
-    const latStr = addForm.elements.lat.value.trim();
-    const lngStr = addForm.elements.lng.value.trim();
-    const lat = Number(latStr);
-    const lng = Number(lngStr);
+    const lat = addForm.elements.lat;
+    const lng = addForm.elements.lng;
 
-    if (latStr !== '' && lngStr !== '' && !Number.isNaN(lat) && !Number.isNaN(lng)) {
-        fetchLocalSpeciesByCoords(lat, lng);
+    speciesRequestId++;
+    speciesOptions.textContent = '';
+
+    if (!lat.value || !lng.value || !lat.validity.valid || !lng.validity.valid) {
+        speciesValue.textContent =
+            speciesInput.value || 'Enter coordinates to load species';
         return;
     }
 
-    if (!navigator.geolocation) {
-        speciesValue.textContent = speciesInput.value || 'Enter coordinates to load species';
-        return;
-    }
-
-    if (!speciesInput.value) {
-        speciesValue.textContent = 'Finding your location…';
-    }
-
-    navigator.geolocation.getCurrentPosition(
-        ({ coords }) => fetchLocalSpeciesByCoords(coords.latitude, coords.longitude),
-        () => {
-            if (!speciesInput.value) {
-                speciesValue.textContent = 'Enter coordinates to load species';
-            }
-        }
-    );
+    fetchLocalSpeciesByCoords(lat.valueAsNumber, lng.valueAsNumber);
 }
 
 speciesDropdown.addEventListener('keydown', (event) => {
@@ -558,6 +544,8 @@ document.addEventListener('click', (event) => {
 
 let coordDebounceTimer = null;
 function scheduleSpeciesReload() {
+    speciesRequestId++;
+    speciesOptions.textContent = '';
     clearTimeout(coordDebounceTimer);
     coordDebounceTimer = setTimeout(loadLocalSpeciesForForm, 400);
 }
@@ -697,6 +685,7 @@ addForm.addEventListener('submit', async function (event) {
 
     checkingMissingFields = true;
     if (!updateMissingFields()) {
+        addStatus.scrollIntoView({ block: 'nearest' });
         return;
     }
     checkingMissingFields = false;
