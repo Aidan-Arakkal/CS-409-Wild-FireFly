@@ -5,6 +5,7 @@ var mongoose = require('mongoose');
 var SightingSchema = new mongoose.Schema({
     species: { type: String, required: [true, "species is required"] },
     description: { type: String, default: "" },
+    speciesDescription: { type: String, default: "" },
     sightingUser: { type: String, default: "" },
     dateCreated: { type: Date, default: Date.now },
 

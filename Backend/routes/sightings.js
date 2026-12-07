@@ -63,6 +63,7 @@ module.exports = function (router) {
         const data = {
             species: body.species,
             description: body.description !== undefined ? body.description : "",
+            speciesDescription: body.speciesDescription !== undefined ? body.speciesDescription : "",
             sightingUser: resolvedUser,
             image: existingImageUrl
         };

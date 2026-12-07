@@ -37,6 +37,7 @@ function fromApi(s) {
         _id: s._id,
         species: s.species,
         notes: s.description,
+        speciesDescription: s.speciesDescription,
         seenAt: s.dateCreated,
         image: s.image,
         location: { name: s.location?.placeName || undefined, lat, lng }
@@ -277,6 +278,11 @@ function openMemory(card) {
     document.getElementById('detail-notes').textContent =
         getCardValue(card, 'notes');
 
+    const sighting = sightings.find((item) => item._id === card.dataset.id);
+    const detailDesc = document.getElementById('detail-species-description');
+    detailDesc.textContent = sighting?.speciesDescription || '';
+    detailDesc.hidden = !detailDesc.textContent;
+
     // Changed: only offer the map if this sighting has coordinates.
     document.getElementById('show-on-map').hidden =
         !Array.from(mapSelect.options).some((o) => o.value === getCardValue(card, 'location'));
@@ -352,6 +358,194 @@ function openJournal() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// ---------- Change the species dropdown based on location ------------
+
+// ---------- iNaturalist local species & one-time description fetch ----------
+
+const speciesInput = document.getElementById('sighting-species');
+const speciesDescInput = document.getElementById('sighting-species-description');
+const speciesDropdown = document.getElementById('species-dropdown');
+const speciesOptions = document.getElementById('species-options');
+const speciesValue = document.getElementById('species-value');
+const speciesSummary = speciesDropdown.querySelector('summary');
+const speciesPreview = document.getElementById('species-description-preview');
+
+let speciesRequestId = 0;
+let pendingDescriptionPromise = null;
+
+function stripHtml(html) {
+    if (!html) return '';
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return (doc.body.textContent || '').trim();
+}
+
+function setSpeciesSelection(name, description = '') {
+    speciesInput.value = name;
+    speciesDescInput.value = description;
+    speciesValue.textContent = name || 'Choose a species';
+
+    speciesOptions.querySelectorAll('button').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.value === name));
+    });
+
+    speciesPreview.textContent = description;
+    speciesPreview.hidden = !description;
+}
+
+async function fetchTaxonSummaryOnce(taxonId) {
+    const response = await fetch(`https://api.inaturalist.org/v1/taxa/${taxonId}`);
+    if (!response.ok) return '';
+    const data = await response.json();
+    return stripHtml(data.results?.[0]?.wikipedia_summary);
+}
+
+function renderSpeciesOptions(results) {
+    speciesOptions.textContent = '';
+
+    if (!results.length) {
+        speciesValue.textContent = speciesInput.value || 'No local species found';
+        return;
+    }
+
+    for (const item of results) {
+        const taxon = item.taxon;
+        if (!taxon) continue;
+
+        const commonName = taxon.preferred_common_name || taxon.name;
+        const photoUrl = taxon.default_photo?.square_url || '';
+        const inlineSummary = stripHtml(taxon.wikipedia_summary);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.value = commonName;
+        button.setAttribute('aria-pressed', String(speciesInput.value === commonName));
+
+        if (photoUrl) {
+            button.append(el('img', {
+                className: 'species-thumb',
+                src: photoUrl,
+                alt: '',
+                loading: 'lazy'
+            }));
+        }
+
+        button.append(el('span', { className: 'species-name' },
+            el('span', {}, commonName),
+            taxon.preferred_common_name ? el('small', {}, taxon.name) : ''
+        ));
+
+        button.addEventListener('click', () => {
+            speciesDropdown.open = false;
+            setSpeciesSelection(commonName, inlineSummary);
+            speciesSummary.focus();
+
+            // Fetch once only if species_counts didn't already include wikipedia_summary
+            if (!inlineSummary) {
+                speciesPreview.textContent = 'Loading species description…';
+                speciesPreview.hidden = false;
+
+                pendingDescriptionPromise = fetchTaxonSummaryOnce(taxon.id)
+                    .then((summary) => {
+                        if (speciesInput.value === commonName) {
+                            setSpeciesSelection(commonName, summary);
+                        }
+                    })
+                    .catch(() => {
+                        if (speciesInput.value === commonName) {
+                            speciesPreview.hidden = true;
+                        }
+                    })
+                    .finally(() => {
+                        pendingDescriptionPromise = null;
+                    });
+            }
+        });
+
+        speciesOptions.append(button);
+    }
+
+    if (!speciesInput.value) {
+        speciesValue.textContent = 'Choose a species';
+    }
+}
+
+async function fetchLocalSpeciesByCoords(lat, lng) {
+    const currentId = ++speciesRequestId;
+    if (!speciesInput.value) {
+        speciesValue.textContent = 'Loading local species…';
+    }
+
+    try {
+        const url = `https://api.inaturalist.org/v1/observations/species_counts` +
+            `?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}` +
+            `&radius=25&per_page=30&locale=en`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Could not load local species.');
+
+        const data = await response.json();
+        if (currentId !== speciesRequestId) return;
+        renderSpeciesOptions(data.results || []);
+    } catch {
+        if (currentId !== speciesRequestId) return;
+        speciesOptions.textContent = '';
+        if (!speciesInput.value) {
+            speciesValue.textContent = 'Could not load local species';
+        }
+    }
+}
+
+function loadLocalSpeciesForForm() {
+    const latStr = addForm.elements.lat.value.trim();
+    const lngStr = addForm.elements.lng.value.trim();
+    const lat = Number(latStr);
+    const lng = Number(lngStr);
+
+    if (latStr !== '' && lngStr !== '' && !Number.isNaN(lat) && !Number.isNaN(lng)) {
+        fetchLocalSpeciesByCoords(lat, lng);
+        return;
+    }
+
+    if (!navigator.geolocation) {
+        speciesValue.textContent = speciesInput.value || 'Enter coordinates to load species';
+        return;
+    }
+
+    if (!speciesInput.value) {
+        speciesValue.textContent = 'Finding your location…';
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        ({ coords }) => fetchLocalSpeciesByCoords(coords.latitude, coords.longitude),
+        () => {
+            if (!speciesInput.value) {
+                speciesValue.textContent = 'Enter coordinates to load species';
+            }
+        }
+    );
+}
+
+speciesDropdown.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        speciesDropdown.open = false;
+        speciesSummary.focus();
+    }
+});
+
+document.addEventListener('click', (event) => {
+    if (!speciesDropdown.contains(event.target)) {
+        speciesDropdown.open = false;
+    }
+});
+
+let coordDebounceTimer = null;
+function scheduleSpeciesReload() {
+    clearTimeout(coordDebounceTimer);
+    coordDebounceTimer = setTimeout(loadLocalSpeciesForForm, 400);
+}
+addForm.elements.lat.addEventListener('input', scheduleSpeciesReload);
+addForm.elements.lng.addEventListener('input', scheduleSpeciesReload);
+
 // ---------- New: add / delete through the API ----------
 
 const addDialog = document.getElementById('add-dialog');
@@ -376,6 +570,9 @@ function openAdd() {
 
     editingSightingId = null;
     addForm.reset();
+    speciesDropdown.open = false;
+    setSpeciesSelection('', '');
+    loadLocalSpeciesForForm();
 
     document.getElementById('add-title').textContent = 'Add a sighting';
     addForm.querySelector('[type="submit"]').textContent = 'Save sighting';
@@ -399,12 +596,15 @@ function openEdit() {
 
     editingSightingId = sighting._id;
     addForm.reset();
+    speciesDropdown.open = false;
 
-    addForm.elements.species.value = sighting.species || '';
+    setSpeciesSelection(sighting.species || '', sighting.speciesDescription || '');
     addForm.elements.locationName.value = sighting.location.name || '';
     addForm.elements.lat.value = sighting.location.lat ?? '';
     addForm.elements.lng.value = sighting.location.lng ?? '';
     addForm.elements.notes.value = sighting.notes || '';
+
+    loadLocalSpeciesForForm();
 
     document.getElementById('add-title').textContent = 'Edit sighting';
     addForm.querySelector('[type="submit"]').textContent = 'Save changes';
@@ -432,6 +632,13 @@ addForm.addEventListener('invalid', (event) => {
 addForm.addEventListener('submit', async function (event) {
     event.preventDefault();
 
+    if (!speciesInput.value.trim()) {
+        addStatus.textContent = 'Species is required.';
+        speciesDropdown.open = true;
+        speciesSummary.focus();
+        return;
+    }
+
     const submit = addForm.querySelector('[type="submit"]');
     const cancel = document.getElementById('cancel-add');
     const sightingId = editingSightingId;
@@ -441,12 +648,17 @@ addForm.addEventListener('submit', async function (event) {
     addStatus.textContent = 'Saving…';
 
     try {
+        if (pendingDescriptionPromise) {
+            await pendingDescriptionPromise;
+        }
+
         const fields = new FormData(addForm);
         const photo = fields.get('photo');
 
         const sightingData = {
             userId: currentUser.id,
             species: fields.get('species'),
+            speciesDescription: fields.get('speciesDescription'),
             description: fields.get('notes'),
             placeName: fields.get('locationName'),
             latitude: fields.get('lat'),
@@ -498,6 +710,7 @@ document.getElementById('use-location').addEventListener('click', () => {
         ({ coords }) => {
             addForm.elements.lat.value = coords.latitude.toFixed(5);
             addForm.elements.lng.value = coords.longitude.toFixed(5);
+            loadLocalSpeciesForForm();
         },
         () => { addStatus.textContent = 'Could not get your location.'; }
     );

@@ -191,6 +191,8 @@
 
             <p id="detail-notes"></p>
 
+            <p id="detail-species-description" class="species-description" hidden></p>
+
             <div class="actions detail-actions">
                 <button type="button" id="edit-sighting">
                     Edit sighting
@@ -228,7 +230,24 @@
 
             <p id="add-status" role="status"></p>
 
-            <label for="sighting-species">
+            <div class="filter-field">
+                <span id="species-label">Species</span>
+
+                <input id="sighting-species" name="species" type="hidden">
+                <input id="sighting-species-description" name="speciesDescription" type="hidden">
+
+                <details id="species-dropdown" class="dropdown">
+                    <summary aria-labelledby="species-label species-value">
+                        <span id="species-value">Choose a species</span>
+                        <span aria-hidden="true">▾</span>
+                    </summary>
+
+                    <div id="species-options" class="dropdown-options species-options"></div>
+                </details>
+
+                <p id="species-description-preview" class="species-description" hidden></p>
+            </div>
+            <!-- <label for="sighting-species">
                 Species
 
                 <input
@@ -238,7 +257,7 @@
                     maxlength="100"
                     required
                 >
-            </label>
+            </label> -->
 
             <label for="sighting-location">
                 Location name
