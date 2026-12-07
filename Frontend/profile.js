@@ -372,6 +372,16 @@ const speciesOptions = document.getElementById('species-options');
 const speciesValue = document.getElementById('species-value');
 const speciesSummary = speciesDropdown.querySelector('summary');
 const speciesPreview = document.getElementById('species-description-preview');
+const manualSpeciesField = document.getElementById('manual-species-field');
+const manualSpeciesInput = document.getElementById('manual-species');
+
+document.getElementById('enter-species-manually').addEventListener('click', () => {
+    setSpeciesSelection('', '');
+    speciesDropdown.open = false;
+    manualSpeciesField.hidden = false;
+    manualSpeciesInput.required = true;
+    manualSpeciesInput.focus();
+});
 
 let speciesRequestId = 0;
 let pendingDescriptionPromise = null;
@@ -440,6 +450,9 @@ function renderSpeciesOptions(results) {
         button.addEventListener('click', () => {
             speciesDropdown.open = false;
             setSpeciesSelection(commonName, inlineSummary);
+            manualSpeciesInput.required = false;
+            manualSpeciesInput.value = '';
+            manualSpeciesField.hidden = true;
             speciesSummary.focus();
 
             // Fetch once only if species_counts didn't already include wikipedia_summary
@@ -449,12 +462,12 @@ function renderSpeciesOptions(results) {
 
                 pendingDescriptionPromise = fetchTaxonSummaryOnce(taxon.id)
                     .then((summary) => {
-                        if (speciesInput.value === commonName) {
+                        if (manualSpeciesField.hidden && speciesInput.value === commonName) {
                             setSpeciesSelection(commonName, summary);
                         }
                     })
                     .catch(() => {
-                        if (speciesInput.value === commonName) {
+                        if (manualSpeciesField.hidden && speciesInput.value === commonName) {
                             speciesPreview.hidden = true;
                         }
                     })
@@ -553,11 +566,21 @@ addForm.elements.lng.addEventListener('input', scheduleSpeciesReload);
 
 let editingSightingId = null;
 
-function showJournalMessage(message) {
+let journalMessageTimer;
+
+function showJournalMessage(message, duration = 0) {
     const messageElement = document.getElementById('journal-message');
 
+    clearTimeout(journalMessageTimer);
     messageElement.textContent = message;
     messageElement.hidden = false;
+
+    if (duration > 0) {
+        journalMessageTimer = setTimeout(() => {
+            messageElement.hidden = true;
+            messageElement.textContent = '';
+        }, duration);
+    }
 }
 
 function openAdd() {
@@ -570,6 +593,8 @@ function openAdd() {
 
     editingSightingId = null;
     addForm.reset();
+    manualSpeciesInput.required = false;
+    manualSpeciesField.hidden = true;
     speciesDropdown.open = false;
     setSpeciesSelection('', '');
     loadLocalSpeciesForForm();
@@ -596,6 +621,8 @@ function openEdit() {
 
     editingSightingId = sighting._id;
     addForm.reset();
+    manualSpeciesInput.required = false;
+    manualSpeciesField.hidden = true;
     speciesDropdown.open = false;
 
     setSpeciesSelection(sighting.species || '', sighting.speciesDescription || '');
@@ -632,6 +659,18 @@ addForm.addEventListener('invalid', (event) => {
 addForm.addEventListener('submit', async function (event) {
     event.preventDefault();
 
+    if (!manualSpeciesField.hidden) {
+        const speciesName = manualSpeciesInput.value.trim();
+
+        if (!speciesName) {
+            addStatus.textContent = 'Enter a species name.';
+            manualSpeciesInput.focus();
+            return;
+        }
+
+        setSpeciesSelection(speciesName, '');
+    }
+
     if (!speciesInput.value.trim()) {
         addStatus.textContent = 'Species is required.';
         speciesDropdown.open = true;
@@ -648,7 +687,7 @@ addForm.addEventListener('submit', async function (event) {
     addStatus.textContent = 'Saving…';
 
     try {
-        if (pendingDescriptionPromise) {
+        if (manualSpeciesField.hidden && pendingDescriptionPromise) {
             await pendingDescriptionPromise;
         }
 
@@ -688,9 +727,11 @@ addForm.addEventListener('submit', async function (event) {
         addDialog.close();
         editingSightingId = null;
 
-        showJournalMessage(
-            sightingId ? 'Sighting updated.' : 'Sighting added.'
-        );
+        if (sightingId) {
+            showJournalMessage('Sighting updated.', 3000);
+        } else {
+            showJournalMessage('Sighting added.');
+        }
     } catch (error) {
         addStatus.textContent = error.message;
     } finally {
@@ -797,6 +838,22 @@ groupSelect.addEventListener('change', updateSightings);
 mapSelect.addEventListener('change', updateMap);
 document.getElementById('clear-search').addEventListener('click', clearSearch);
 document.getElementById('close-detail').addEventListener('click', closeMemory);
+detailDialog.addEventListener('click', (event) => {
+    if (event.target !== detailDialog) {
+        return;
+    }
+
+    const bounds = detailDialog.getBoundingClientRect();
+    const clickedOutside =
+        event.clientX < bounds.left ||
+        event.clientX >= bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY >= bounds.bottom;
+
+    if (clickedOutside) {
+        closeMemory();
+    }
+});
 document.getElementById('show-on-map').addEventListener('click', showMemoryOnMap);
 document.getElementById('journal-button').addEventListener('click', openJournal);
 document.getElementById('edit-sighting').addEventListener('click', openEdit);

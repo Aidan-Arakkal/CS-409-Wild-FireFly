@@ -508,6 +508,10 @@ main {
     color: #223c30;
 }
 
+html:has(#detail[open]) {
+    overflow: hidden;
+}
+
 dialog {
     width: 90%;
     max-width: 700px;
@@ -536,6 +540,8 @@ dialog::backdrop {
 
 #detail-art {
     height: 260px;
+    border-radius: 12px;
+    overflow: hidden;
 }
 
 #detail-image {

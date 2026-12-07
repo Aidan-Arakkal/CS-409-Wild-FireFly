@@ -243,21 +243,18 @@
                     </summary>
 
                     <div id="species-options" class="dropdown-options species-options"></div>
+
+                    <button type="button" id="enter-species-manually">
+                        Enter species manually
+                    </button>
                 </details>
 
                 <p id="species-description-preview" class="species-description" hidden></p>
             </div>
-            <!-- <label for="sighting-species">
-                Species
-
-                <input
-                    id="sighting-species"
-                    name="species"
-                    type="text"
-                    maxlength="100"
-                    required
-                >
-            </label> -->
+            <label id="manual-species-field" for="manual-species" hidden>
+                Species name
+                <input id="manual-species" type="text" maxlength="100">
+            </label>
 
             <label for="sighting-location">
                 Location name
