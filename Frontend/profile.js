@@ -284,7 +284,7 @@ function openMemory(card) {
     const sighting = sightings.find((item) => item._id === card.dataset.id);
     const detailDesc = document.getElementById('detail-species-description');
     detailDesc.textContent = sighting?.speciesDescription || '';
-    detailDesc.hidden = !detailDesc.textContent;
+    detailDesc.parentElement.hidden = !detailDesc.textContent;
 
     // Changed: only offer the map if this sighting has coordinates.
     document.getElementById('show-on-map').hidden =
@@ -383,6 +383,16 @@ document.getElementById('enter-species-manually').addEventListener('click', () =
     manualSpeciesInput.focus();
 });
 
+document.getElementById('back-to-species-suggestions')
+    .addEventListener('click', (event) => {
+        event.stopPropagation();
+        manualSpeciesInput.required = false;
+        manualSpeciesInput.value = '';
+        manualSpeciesField.hidden = true;
+        speciesDropdown.open = true;
+        speciesSummary.focus();
+});
+
 let speciesRequestId = 0;
 let pendingDescriptionPromise = null;
 
@@ -402,7 +412,7 @@ function setSpeciesSelection(name, description = '') {
     });
 
     speciesPreview.textContent = description;
-    speciesPreview.hidden = !description;
+    speciesPreview.parentElement.hidden = !description;
 }
 
 async function fetchTaxonSummaryOnce(taxonId) {
@@ -458,7 +468,7 @@ function renderSpeciesOptions(results) {
             // Fetch once only if species_counts didn't already include wikipedia_summary
             if (!inlineSummary) {
                 speciesPreview.textContent = 'Loading species description…';
-                speciesPreview.hidden = false;
+                speciesPreview.parentElement.hidden = false;
 
                 pendingDescriptionPromise = fetchTaxonSummaryOnce(taxon.id)
                     .then((summary) => {
@@ -468,7 +478,7 @@ function renderSpeciesOptions(results) {
                     })
                     .catch(() => {
                         if (manualSpeciesField.hidden && speciesInput.value === commonName) {
-                            speciesPreview.hidden = true;
+                            speciesPreview.parentElement.hidden = true;
                         }
                     })
                     .finally(() => {
@@ -574,7 +584,8 @@ function showJournalMessage(message, duration = 0) {
 function openAdd() {
     if (usingMock) {
         showJournalMessage(
-            'The server is unavailable, so new sightings cannot be saved right now.'
+            'The server is unavailable, so new sightings cannot be saved right now.',
+            5000
         );
         return;
     }
@@ -631,7 +642,18 @@ function openEdit() {
     addDialog.showModal();
 }
 
-let missingFieldsTimer;
+let addStatusTimer;
+
+function showAddStatus(message, duration = 5000) {
+    clearTimeout(addStatusTimer);
+    addStatus.textContent = message;
+
+    if (duration > 0) {
+        addStatusTimer = setTimeout(() => {
+            addStatus.textContent = '';
+        }, duration);
+    }
+}
 
 function updateMissingFields() {
     const missing = [];
@@ -649,23 +671,17 @@ function updateMissingFields() {
         missing.push('Longitude');
     }
 
-    clearTimeout(missingFieldsTimer);
-
     if (missing.length === 0) {
-        addStatus.textContent = '';
+        showAddStatus('', 0);
         return true;
     }
 
-    addStatus.textContent = `Please fill in: ${missing.join(', ')}.`;
-    missingFieldsTimer = setTimeout(() => {
-        addStatus.textContent = '';
-    }, 5000);
-
+    showAddStatus(`Please fill in: ${missing.join(', ')}.`);
     return false;
 }
 
 addDialog.addEventListener('close', () => {
-    clearTimeout(missingFieldsTimer);
+    showAddStatus('', 0);
 });
 
 addForm.addEventListener('submit', async function (event) {
@@ -681,7 +697,7 @@ addForm.addEventListener('submit', async function (event) {
     });
 
     if (invalidField) {
-        addStatus.textContent = invalidField.validationMessage;
+        showAddStatus(invalidField.validationMessage);
         invalidField.focus();
         return;
     }
@@ -696,7 +712,7 @@ addForm.addEventListener('submit', async function (event) {
 
     submit.disabled = true;
     cancel.disabled = true;
-    addStatus.textContent = 'Saving…';
+    showAddStatus('Saving…', 0);
 
     try {
         if (manualSpeciesField.hidden && pendingDescriptionPromise) {
@@ -745,7 +761,7 @@ addForm.addEventListener('submit', async function (event) {
             showJournalMessage('Sighting added.', 3000);
         }
     } catch (error) {
-        addStatus.textContent = error.message;
+        showAddStatus(error.message);
     } finally {
         submit.disabled = false;
         cancel.disabled = false;
@@ -765,7 +781,7 @@ document.getElementById('use-location').addEventListener('click', () => {
             addForm.elements.lng.value = coords.longitude.toFixed(5);
             loadLocalSpeciesForForm();
         },
-        () => { addStatus.textContent = 'Could not get your location.'; }
+        () => showAddStatus('Could not get your location. Enter the coordinates manually.')
     );
 });
 
@@ -825,7 +841,13 @@ confirmDelete.addEventListener('click', async function () {
 
         showJournalMessage('Sighting deleted.', 3000);
     } catch (error) {
-        deleteStatus.textContent = error.message;
+        const message = error.message;
+        deleteStatus.textContent = message;
+        setTimeout(() => {
+            if (deleteStatus.textContent === message) {
+                deleteStatus.textContent = '';
+            }
+        }, 5000);
     } finally {
         confirmDelete.disabled = false;
         cancelDelete.disabled = false;

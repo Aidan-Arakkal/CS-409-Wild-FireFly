@@ -5,10 +5,23 @@ const signedIn = document.getElementById('signed-in');
 const login = document.getElementById('login');
 const apiOrigin = document.querySelector('meta[name=auth-api-origin]').content;
 
+let authStatusTimer;
+
+function showAuthStatus(message, duration = 5000) {
+    clearTimeout(authStatusTimer);
+    statusMessage.textContent = message;
+
+    if (duration > 0) {
+        authStatusTimer = setTimeout(() => {
+            statusMessage.textContent = '';
+        }, duration);
+    }
+}
+
 function showUser(user) {
     guest.hidden = Boolean(user);
     signedIn.hidden = !user;
-    statusMessage.textContent = user ? `Signed in as ${user.name} (${user.email}).` : '';
+    showAuthStatus(user ? `Signed in as ${user.name} (${user.email}).` : '', 0);
 }
 
 async function authRequest(action, fields) {
@@ -41,7 +54,7 @@ function bindForm(id, onSuccess) {
 
         const field = event.target;
         if (field === form.querySelector(':invalid')) {
-            statusMessage.textContent = field.validationMessage;
+            showAuthStatus(field.validationMessage);
             field.focus();
         }
     }, true);
@@ -55,7 +68,7 @@ function bindForm(id, onSuccess) {
             form.reset();
             onSuccess(data.user);
         } catch (error) {
-            statusMessage.textContent = error.message;
+            showAuthStatus(error.message);
         } finally {
             button.disabled = false;
         }
@@ -63,7 +76,7 @@ function bindForm(id, onSuccess) {
 }
 
 bindForm('register', (user) => {
-    statusMessage.textContent = 'Account created. Sign in with your email and password.';
+    showAuthStatus('Account created. Sign in with your email and password.');
     login.elements.email.value = user.email;
     login.elements.password.focus();
 });
@@ -77,12 +90,12 @@ logout.addEventListener('click', async () => {
         await authRequest('logout', {});
         showUser(null);
     } catch (error) {
-        statusMessage.textContent = error.message;
+        showAuthStatus(error.message);
     } finally {
         logout.disabled = false;
     }
 });
 
 authRequest('me').then(({ user }) => showUser(user)).catch(() => {
-    statusMessage.textContent = 'Could not check your sign-in status.';
+    showAuthStatus('Could not check your sign-in status.');
 });

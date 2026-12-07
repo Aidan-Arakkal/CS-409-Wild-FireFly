@@ -191,7 +191,10 @@
 
             <p id="detail-notes"></p>
 
-            <p id="detail-species-description" class="species-description" hidden></p>
+            <section class="species-description" hidden>
+                <h3>About this species</h3>
+                <p id="detail-species-description"></p>
+            </section>
 
             <div class="actions detail-actions">
                 <button type="button" id="edit-sighting">
@@ -242,19 +245,28 @@
                         <span aria-hidden="true">▾</span>
                     </summary>
 
-                    <div id="species-options" class="dropdown-options species-options"></div>
-
-                    <button type="button" id="enter-species-manually">
-                        Enter species manually
-                    </button>
+                    <div class="dropdown-options species-options">
+                        <button type="button" id="enter-species-manually">
+                            Enter species manually
+                        </button>
+                        <div id="species-options"></div>
+                    </div>
                 </details>
 
-                <p id="species-description-preview" class="species-description" hidden></p>
+                <section class="species-description" hidden>
+                    <h3>About this species</h3>
+                    <p id="species-description-preview"></p>
+                </section>
             </div>
-            <label id="manual-species-field" for="manual-species" hidden>
-                Species name
-                <input id="manual-species" type="text" maxlength="100">
-            </label>
+            <div id="manual-species-field" hidden>
+                <label for="manual-species">
+                    Species name
+                    <input id="manual-species" type="text" maxlength="100">
+                </label>
+                <button type="button" id="back-to-species-suggestions">
+                    Back to species suggestions
+                </button>
+            </div>
 
             <label for="sighting-location">
                 Location name

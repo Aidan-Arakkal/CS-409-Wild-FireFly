@@ -723,7 +723,14 @@ dialog::backdrop {
 }
 
 .species-description {
-    font-size: 0.9rem;
-    line-height: 1.45;
-    opacity: 0.85;
+    margin: 16px 0;
+    overflow-wrap: break-word;
+}
+
+.species-description h3 {
+    margin: 0 0 6px;
+}
+
+.species-description p {
+    margin: 0;
 }
