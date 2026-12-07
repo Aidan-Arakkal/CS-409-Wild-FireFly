@@ -215,8 +215,18 @@
 
     <!-- Add Sighting Popup -->
     <dialog id="add-dialog" aria-labelledby="add-title">
+        <button
+            type="button"
+            id="cancel-add"
+            class="dialog-close"
+            aria-label="Close sighting form"
+        >
+            &times;
+        </button>
         <form id="add-form" method="dialog">
             <h2 id="add-title">Add a sighting</h2>
+
+            <p id="add-status" role="status"></p>
 
             <label for="sighting-species">
                 Species
@@ -296,15 +306,9 @@
                 >
             </label>
 
-            <p id="add-status" role="status"></p>
-
             <div class="actions">
-                <button type="submit" class="primary">
+                <button type="submit">
                     Save sighting
-                </button>
-
-                <button type="button" id="cancel-add">
-                    Cancel
                 </button>
             </div>
         </form>

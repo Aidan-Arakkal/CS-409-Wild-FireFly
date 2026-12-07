@@ -416,6 +416,19 @@ function openEdit() {
     addDialog.showModal();
 }
 
+addForm.addEventListener('invalid', (event) => {
+    event.preventDefault();
+
+    const field = event.target;
+    if (field === addForm.querySelector(':invalid')) {
+        const label = field.labels[0].textContent.trim();
+        addStatus.textContent = field.validity.valueMissing
+            ? `${label} is required.`
+            : `${label}: ${field.validationMessage}`;
+        field.focus();
+    }
+}, true);
+
 addForm.addEventListener('submit', async function (event) {
     event.preventDefault();
 

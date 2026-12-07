@@ -31,15 +31,6 @@ header {
 
 .auth-status {
     min-height: 24px;
-    margin: 12px 0;
-    color: #5b6e61;
-}
-
-.auth-status:not(:empty) {
-    padding: 12px 16px;
-    background: #edf1e6;
-    border-radius: 12px;
-    color: #223c30;
 }
 
 .auth-forms {
