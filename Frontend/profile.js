@@ -381,7 +381,6 @@ document.getElementById('enter-species-manually').addEventListener('click', () =
     manualSpeciesField.hidden = false;
     manualSpeciesInput.required = true;
     manualSpeciesInput.focus();
-    refreshMissingFields();
 });
 
 let speciesRequestId = 0;
@@ -454,7 +453,6 @@ function renderSpeciesOptions(results) {
             manualSpeciesInput.required = false;
             manualSpeciesInput.value = '';
             manualSpeciesField.hidden = true;
-            refreshMissingFields();
             speciesSummary.focus();
 
             // Fetch once only if species_counts didn't already include wikipedia_summary
@@ -633,7 +631,6 @@ function openEdit() {
     addDialog.showModal();
 }
 
-let checkingMissingFields = false;
 let missingFieldsTimer;
 
 function updateMissingFields() {
@@ -667,28 +664,17 @@ function updateMissingFields() {
     return false;
 }
 
-function refreshMissingFields() {
-    if (checkingMissingFields) {
-        updateMissingFields();
-    }
-}
-
-addForm.addEventListener('input', refreshMissingFields);
-
 addDialog.addEventListener('close', () => {
-    checkingMissingFields = false;
     clearTimeout(missingFieldsTimer);
 });
 
 addForm.addEventListener('submit', async function (event) {
     event.preventDefault();
 
-    checkingMissingFields = true;
     if (!updateMissingFields()) {
         addStatus.scrollIntoView({ block: 'nearest' });
         return;
     }
-    checkingMissingFields = false;
 
     const invalidField = Array.from(addForm.elements).find((field) => {
         return field.willValidate && !field.validity.valid;
@@ -777,7 +763,6 @@ document.getElementById('use-location').addEventListener('click', () => {
         ({ coords }) => {
             addForm.elements.lat.value = coords.latitude.toFixed(5);
             addForm.elements.lng.value = coords.longitude.toFixed(5);
-            refreshMissingFields();
             loadLocalSpeciesForForm();
         },
         () => { addStatus.textContent = 'Could not get your location.'; }
