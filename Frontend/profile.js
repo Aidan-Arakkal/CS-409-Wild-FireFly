@@ -53,6 +53,9 @@ const searchInput = document.getElementById('search');
 const groupSelect = document.getElementById('group');
 const mapSelect = document.getElementById('map-place');
 const detailDialog = document.getElementById('detail');
+const addDialog = document.getElementById('add-dialog');
+const addForm = document.getElementById('add-form');
+const addStatus = document.getElementById('add-status');
 let selectedCard = null;
 
 // ---------- Rendering from data ----------
@@ -548,9 +551,6 @@ addForm.elements.lng.addEventListener('input', scheduleSpeciesReload);
 
 // ---------- New: add / delete through the API ----------
 
-const addDialog = document.getElementById('add-dialog');
-const addForm = document.getElementById('add-form');
-const addStatus = document.getElementById('add-status');
 let editingSightingId = null;
 
 function showJournalMessage(message) {
