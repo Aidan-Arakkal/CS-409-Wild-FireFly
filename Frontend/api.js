@@ -78,6 +78,7 @@ const SightingsAPI = {
         form.append('sightingUser', fields.userId);
         form.append('species', fields.species);
         form.append('description', fields.description || '');
+        form.append('speciesDescription', fields.speciesDescription);
         form.append('placeName', fields.placeName || '');
         form.append('latitude', fields.latitude);
         form.append('longitude', fields.longitude);
@@ -93,6 +94,7 @@ const SightingsAPI = {
         form.append('sightingUser', fields.userId);
         form.append('species', fields.species);
         form.append('description', fields.description || '');
+        form.append('speciesDescription', fields.speciesDescription);
         form.append('placeName', fields.placeName || '');
         form.append('latitude', fields.latitude);
         form.append('longitude', fields.longitude);

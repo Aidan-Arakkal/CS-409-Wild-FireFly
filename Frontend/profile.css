@@ -680,3 +680,40 @@ dialog::backdrop {
         height: 300px;
     }
 }
+
+.species-options {
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.species-options button {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-align: left;
+}
+
+.species-thumb {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.species-name {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.species-name small {
+    opacity: 0.7;
+    font-style: italic;
+}
+
+.species-description {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    opacity: 0.85;
+}
