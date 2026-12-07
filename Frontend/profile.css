@@ -539,7 +539,11 @@ dialog::backdrop {
 }
 
 #detail-art {
+    width: 100%;
+    max-width: 560px;
+    height: auto;
     aspect-ratio: 16 / 9;
+    margin-inline: auto;
     border-radius: 12px;
     overflow: hidden;
 }
