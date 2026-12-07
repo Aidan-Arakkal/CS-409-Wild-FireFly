@@ -1,0 +1,10 @@
+#search-bars { 
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 20px;
+}
+#search-bars input {
+    width: 49%;
+}
+
+#search-error { display: none; }

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Explore Species</title>
+    <!-- Include journal stylesheet -->
+    <link rel="stylesheet" href="./profile.css">
+    <link rel="stylesheet" href="./explore.css">
+    
+    <script src="./explore.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <strong>WildFireFly</strong>
+            <a href="./index.html" class="account-button">Account</a>
+        </div>
+
+        <nav aria-label="Main navigation">
+            <button type="button" id="journal-button">My Journal</button>
+            <button type="button" id="explore-button" aria-current="page">Explore Species</button>
+        </nav>
+    </header>
+
+    <main id="explore">
+        <h1>Explore nearby species</h1>
+
+        <section id="search-section">
+            <div id="search-bars">
+                <input
+                    id="search-lat"
+                    type="search"
+                    placeholder="Input latitude"
+                >
+                <input
+                    id="search-long"
+                    type="search"
+                    placeholder="Input longitude"
+                >
+            </div>
+            <div>
+                <button id="search-update" class="primary">Search!</button>
+                <button id="use-location">Get my current location</button>
+            </div>
+            
+            <p id="search-error">ERROR: invalid coordinates</p>
+        </section>
+
+        <section id="cards">
+            <h2 id="results-heading">Results</h2>
+
+            <div id="results-grid" class="grid">
+                <!-- Results are added here by explore.js. -->
+            </div>
+
+            <div id="empty-state" class="panel" hidden>
+                <h2>No matching results</h2>
+
+                <p>
+                    Try different coordinates.
+                </p>
+
+                <button type="button" id="clear-search">
+                    Clear search
+                </button>
+            </div>
+        </section>
+        <section class="panel map-panel" aria-labelledby="map-title">
+            <h2 id="map-title">Search location</h2>
+            <div class="map-wrap">
+                <iframe
+                    id="sighting-map"
+                    title="Selected sighting location"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen
+                ></iframe>
+            </div>
+        </section>
+    </main>
+    
+</body>
+</html>
