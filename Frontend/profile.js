@@ -372,6 +372,10 @@ function openJournal() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+function openExplore() {
+    window.location = 'explore.html';
+}
+
 // ---------- Change the species dropdown based on location ------------
 
 // ---------- iNaturalist local species & one-time description fetch ----------
@@ -927,6 +931,8 @@ detailDialog.addEventListener('click', (event) => {
 });
 document.getElementById('show-on-map').addEventListener('click', showMemoryOnMap);
 document.getElementById('journal-button').addEventListener('click', openJournal);
+// add a listener for the explore button
+document.getElementById('explore-button').addEventListener('click', openExplore);
 document.getElementById('edit-sighting').addEventListener('click', openEdit);
 document.getElementById('toggle-species-description')
     .addEventListener('click', (event) => {
