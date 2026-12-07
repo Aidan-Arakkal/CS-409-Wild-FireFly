@@ -282,9 +282,20 @@ function openMemory(card) {
         getCardValue(card, 'notes');
 
     const sighting = sightings.find((item) => item._id === card.dataset.id);
+    const { preview, remaining } = getSpeciesDescriptionParts(
+        sighting?.speciesDescription || ''
+    );
     const detailDesc = document.getElementById('detail-species-description');
-    detailDesc.textContent = sighting?.speciesDescription || '';
-    detailDesc.parentElement.hidden = !detailDesc.textContent;
+    const more = document.getElementById('detail-species-more');
+    const toggle = document.getElementById('toggle-species-description');
+
+    detailDesc.textContent = preview;
+    detailDesc.parentElement.hidden = !preview;
+    more.textContent = remaining;
+    more.hidden = true;
+    toggle.hidden = !remaining;
+    toggle.textContent = 'Show more';
+    toggle.setAttribute('aria-expanded', 'false');
 
     // Changed: only offer the map if this sighting has coordinates.
     document.getElementById('show-on-map').hidden =
@@ -402,6 +413,31 @@ function stripHtml(html) {
     return (doc.body.textContent || '').trim();
 }
 
+const speciesSentenceSegmenter = new Intl.Segmenter('en', {
+    granularity: 'sentence'
+});
+
+function getSpeciesDescriptionParts(description) {
+    const sentences = [];
+
+    for (const { segment } of speciesSentenceSegmenter.segment(description)) {
+        const sentence = segment.trim();
+
+        if (sentence.endsWith('…') || sentence.endsWith('...')) {
+            continue;
+        }
+
+        if (/[.!?]["'”’)]*$/.test(sentence)) {
+            sentences.push(sentence);
+        }
+    }
+
+    return {
+        preview: sentences.slice(0, 2).join(' '),
+        remaining: sentences.slice(2).join(' ')
+    };
+}
+
 function setSpeciesSelection(name, description = '') {
     speciesInput.value = name;
     speciesDescInput.value = description;
@@ -411,8 +447,9 @@ function setSpeciesSelection(name, description = '') {
         btn.setAttribute('aria-pressed', String(btn.dataset.value === name));
     });
 
-    speciesPreview.textContent = description;
-    speciesPreview.parentElement.hidden = !description;
+    const { preview } = getSpeciesDescriptionParts(description);
+    speciesPreview.textContent = preview;
+    speciesPreview.parentElement.hidden = !preview;
 }
 
 async function fetchTaxonSummaryOnce(taxonId) {
@@ -891,6 +928,15 @@ detailDialog.addEventListener('click', (event) => {
 document.getElementById('show-on-map').addEventListener('click', showMemoryOnMap);
 document.getElementById('journal-button').addEventListener('click', openJournal);
 document.getElementById('edit-sighting').addEventListener('click', openEdit);
+document.getElementById('toggle-species-description')
+    .addEventListener('click', (event) => {
+        const more = document.getElementById('detail-species-more');
+        const expanded = more.hidden;
+
+        more.hidden = !expanded;
+        event.currentTarget.textContent = expanded ? 'Show less' : 'Show more';
+        event.currentTarget.setAttribute('aria-expanded', String(expanded));
+    });
 
 function setupDropdown(selectId, dropdownId, optionsId, valueId) {
     const select = document.getElementById(selectId);

@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="./profile.css">
 
     <script src="./api.js" defer></script>
-    <script src="./profile.js?v=3" defer></script>
+    <script src="./profile.js?v=4" defer></script>
 </head>
 
 <body>
@@ -194,6 +194,16 @@
             <section class="species-description" hidden>
                 <h3>About this species</h3>
                 <p id="detail-species-description"></p>
+                <p id="detail-species-more" hidden></p>
+                <button
+                    type="button"
+                    id="toggle-species-description"
+                    aria-controls="detail-species-more"
+                    aria-expanded="false"
+                    hidden
+                >
+                    Show more
+                </button>
             </section>
 
             <div class="actions detail-actions">
