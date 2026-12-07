@@ -381,6 +381,7 @@ document.getElementById('enter-species-manually').addEventListener('click', () =
     manualSpeciesField.hidden = false;
     manualSpeciesInput.required = true;
     manualSpeciesInput.focus();
+    refreshMissingFields();
 });
 
 let speciesRequestId = 0;
@@ -453,6 +454,7 @@ function renderSpeciesOptions(results) {
             manualSpeciesInput.required = false;
             manualSpeciesInput.value = '';
             manualSpeciesField.hidden = true;
+            refreshMissingFields();
             speciesSummary.focus();
 
             // Fetch once only if species_counts didn't already include wikipedia_summary
@@ -643,39 +645,74 @@ function openEdit() {
     addDialog.showModal();
 }
 
-addForm.addEventListener('invalid', (event) => {
-    event.preventDefault();
+let checkingMissingFields = false;
+let missingFieldsTimer;
 
-    const field = event.target;
-    if (field === addForm.querySelector(':invalid')) {
-        const label = field.labels[0].textContent.trim();
-        addStatus.textContent = field.validity.valueMissing
-            ? `${label} is required.`
-            : `${label}: ${field.validationMessage}`;
-        field.focus();
+function updateMissingFields() {
+    const missing = [];
+    const speciesName = manualSpeciesField.hidden
+        ? speciesInput.value
+        : manualSpeciesInput.value;
+
+    if (!speciesName.trim()) {
+        missing.push('Species');
     }
-}, true);
+    if (addForm.elements.lat.validity.valueMissing) {
+        missing.push('Latitude');
+    }
+    if (addForm.elements.lng.validity.valueMissing) {
+        missing.push('Longitude');
+    }
+
+    clearTimeout(missingFieldsTimer);
+
+    if (missing.length === 0) {
+        addStatus.textContent = '';
+        return true;
+    }
+
+    addStatus.textContent = `Please fill in: ${missing.join(', ')}.`;
+    missingFieldsTimer = setTimeout(() => {
+        addStatus.textContent = '';
+    }, 5000);
+
+    return false;
+}
+
+function refreshMissingFields() {
+    if (checkingMissingFields) {
+        updateMissingFields();
+    }
+}
+
+addForm.addEventListener('input', refreshMissingFields);
+
+addDialog.addEventListener('close', () => {
+    checkingMissingFields = false;
+    clearTimeout(missingFieldsTimer);
+});
 
 addForm.addEventListener('submit', async function (event) {
     event.preventDefault();
 
-    if (!manualSpeciesField.hidden) {
-        const speciesName = manualSpeciesInput.value.trim();
+    checkingMissingFields = true;
+    if (!updateMissingFields()) {
+        return;
+    }
+    checkingMissingFields = false;
 
-        if (!speciesName) {
-            addStatus.textContent = 'Enter a species name.';
-            manualSpeciesInput.focus();
-            return;
-        }
+    const invalidField = Array.from(addForm.elements).find((field) => {
+        return field.willValidate && !field.validity.valid;
+    });
 
-        setSpeciesSelection(speciesName, '');
+    if (invalidField) {
+        addStatus.textContent = invalidField.validationMessage;
+        invalidField.focus();
+        return;
     }
 
-    if (!speciesInput.value.trim()) {
-        addStatus.textContent = 'Species is required.';
-        speciesDropdown.open = true;
-        speciesSummary.focus();
-        return;
+    if (!manualSpeciesField.hidden) {
+        setSpeciesSelection(manualSpeciesInput.value.trim(), '');
     }
 
     const submit = addForm.querySelector('[type="submit"]');
@@ -730,7 +767,7 @@ addForm.addEventListener('submit', async function (event) {
         if (sightingId) {
             showJournalMessage('Sighting updated.', 3000);
         } else {
-            showJournalMessage('Sighting added.');
+            showJournalMessage('Sighting added.', 3000);
         }
     } catch (error) {
         addStatus.textContent = error.message;
@@ -751,6 +788,7 @@ document.getElementById('use-location').addEventListener('click', () => {
         ({ coords }) => {
             addForm.elements.lat.value = coords.latitude.toFixed(5);
             addForm.elements.lng.value = coords.longitude.toFixed(5);
+            refreshMissingFields();
             loadLocalSpeciesForForm();
         },
         () => { addStatus.textContent = 'Could not get your location.'; }
@@ -811,7 +849,7 @@ confirmDelete.addEventListener('click', async function () {
         deleteDialog.close();
         render();
 
-        showJournalMessage('Sighting deleted.');
+        showJournalMessage('Sighting deleted.', 3000);
     } catch (error) {
         deleteStatus.textContent = error.message;
     } finally {
