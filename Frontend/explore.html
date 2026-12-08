@@ -3,12 +3,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="auth-api-origin" content="">
     <title>Explore Species</title>
     <!-- Include journal stylesheet -->
     <link rel="stylesheet" href="./profile.css">
-    <link rel="stylesheet" href="./explore.css">
-    
-    <script src="./explore.js" defer></script>
+    <link rel="stylesheet" href="./explore.css?v=2">
+    <script src="./api.js" defer></script>
+    <script src="./explore.js?v=2" defer></script>
 </head>
 <body>
     <header>
@@ -55,8 +56,8 @@
 
         <section>
             <h2 id="results-heading">Results</h2>
-            <div id="results-output">
-                <p id="results-message">No results loaded.</p>
+            <div id="results-output" class="grid">
+                <p id="results-message" role="status">No results loaded.</p>
                 <!-- Results are added here by explore.js. -->
             </div>
         </section>
@@ -73,5 +74,24 @@
             </div>
         </section>
     </main>
+
+    <dialog id="explore-detail" aria-labelledby="explore-species-title">
+        <button
+            type="button" id="explore-close"
+            class="dialog-close"
+            aria-label="Close species details"
+        >
+            &times;
+        </button>
+
+        <img id="explore-photo" alt="" hidden>
+        <h2 id="explore-species-title"></h2>
+        <p><em id="explore-scientific-name"></em></p>
+        <p id="explore-description"></p>
+
+        <p class="muted">Saving uses the coordinates of this search.</p>
+        <button type="button" id="explore-save" class="primary">Save sighting</button>
+        <p id="explore-save-status" role="status"></p>
+    </dialog>
 </body>
 </html>
