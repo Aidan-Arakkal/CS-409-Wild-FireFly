@@ -108,13 +108,41 @@ function updateExplore() {
 searchUpdate.addEventListener('click', updateExplore);
 document.getElementById('journal-button').addEventListener('click', openJournal);
 
-// geolocation code, copied from profile.js
+const exploreStatus = document.getElementById('explore-status');
+let exploreStatusTimer;
+
+function showExploreStatus(message, duration = 5000) {
+    clearTimeout(exploreStatusTimer);
+    exploreStatus.textContent = message;
+    exploreStatus.hidden = !message;
+
+    if (message) {
+        exploreStatus.scrollIntoView({ block: 'nearest' });
+
+        exploreStatusTimer = setTimeout(() => {
+            exploreStatus.hidden = true;
+            exploreStatus.textContent = '';
+        }, duration);
+    }
+}
+
 document.getElementById('use-location').addEventListener('click', () => {
+    function showLocationError() {
+        showExploreStatus('Could not get your location. Enter the coordinates manually.');
+    }
+
+    if (!navigator.geolocation) {
+        showLocationError();
+        return;
+    }
+
     navigator.geolocation.getCurrentPosition(
         ({ coords }) => {
             lat.value = coords.latitude.toFixed(5);
             long.value = coords.longitude.toFixed(5);
-        }
+        },
+        showLocationError,
+        { timeout: 10000 }
     );
 });
 
@@ -250,8 +278,10 @@ saveButton.addEventListener('click', async () => {
         selection.saved = true;
 
         if (selectedSpecies === selection && speciesDialog.open) {
-            showSaveStatus('Sighting saved.', 3000);
+            speciesDialog.close();
         }
+
+        showExploreStatus('Sighting saved successfully.', 3000);
     } catch {
         if (selectedSpecies === selection && speciesDialog.open) {
             showSaveStatus('Could not save the sighting. Please try again.');

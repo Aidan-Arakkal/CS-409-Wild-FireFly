@@ -26,3 +26,8 @@ html:has(#explore-detail[open]) {
     object-fit: contain;
     border-radius: 12px;
 }
+
+#explore-save {
+    width: 100%;
+    text-align: center;
+}
