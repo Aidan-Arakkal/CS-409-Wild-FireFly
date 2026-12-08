@@ -30,12 +30,18 @@
             <div id="search-bars">
                 <input
                     id="search-lat"
-                    type="search"
+                    type="number"
+                    step="any"
+                    min="-90"
+                    max="90"
                     placeholder="Input latitude"
                 >
                 <input
                     id="search-long"
-                    type="search"
+                    type="number"
+                    step="any"
+                    min="-180"
+                    max="180"
                     placeholder="Input longitude"
                 >
             </div>
@@ -47,31 +53,19 @@
             <p id="search-error">ERROR: invalid coordinates</p>
         </section>
 
-        <section id="cards">
+        <section>
             <h2 id="results-heading">Results</h2>
-
-            <div id="results-grid" class="grid">
+            <div id="results-output">
+                <p id="results-message">No results loaded.</p>
                 <!-- Results are added here by explore.js. -->
             </div>
-
-            <div id="empty-state" class="panel" hidden>
-                <h2>No matching results</h2>
-
-                <p>
-                    Try different coordinates.
-                </p>
-
-                <button type="button" id="clear-search">
-                    Clear search
-                </button>
-            </div>
         </section>
+
         <section class="panel map-panel" aria-labelledby="map-title">
             <h2 id="map-title">Search location</h2>
             <div class="map-wrap">
                 <iframe
-                    id="sighting-map"
-                    title="Selected sighting location"
+                    id="result-map"
                     loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade"
                     allowfullscreen
@@ -79,6 +73,5 @@
             </div>
         </section>
     </main>
-    
 </body>
 </html>

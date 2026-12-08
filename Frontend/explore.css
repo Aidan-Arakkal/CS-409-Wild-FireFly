@@ -3,8 +3,38 @@
     justify-content: space-between;
     padding-bottom: 20px;
 }
+
 #search-bars input {
-    width: 49%;
+    width: calc((100% - 22px)/2);
 }
 
 #search-error { display: none; }
+
+#results-output {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+#results-output > p {
+    margin: 0;
+}
+
+#results-output > div {
+    border-radius: 12px;
+    border: 1px solid #a7b6a7;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+}
+
+#results-output > div:hover {
+    background: #edf3df;
+    transition: background-color 0.15s;
+}
+
+.species-thumb {
+    width: 75px !important;
+    height: 75px !important;
+    margin-right: 10px;
+}
