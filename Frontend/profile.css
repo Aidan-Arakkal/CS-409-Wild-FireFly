@@ -216,11 +216,14 @@ main {
 /* Messages displayed inside the journal page. */
 
 #journal-message,
-#explore-status {
-    padding: 14px 18px;
-    border: 1px solid #a7b6a7;
+#explore-status,
+#add-status:not(:empty),
+#explore-save-status:not(:empty) {
+    margin: 12px 0;
+    padding: 12px 16px;
     border-radius: 12px;
-    background: #edf3df;
+    background: #edf1e6;
+    color: #223c30;
 }
 
 /* Search and Filter Section */
@@ -567,12 +570,10 @@ dialog::backdrop {
     display: none;
 }
 
-#add-status,
 .auth-status {
     margin: 12px 0;
 }
 
-#add-status:not(:empty),
 .auth-status:not(:empty) {
     padding: 12px 16px;
     border-radius: 12px;
