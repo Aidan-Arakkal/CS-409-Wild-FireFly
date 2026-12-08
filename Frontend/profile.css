@@ -512,8 +512,9 @@ main {
     color: #223c30;
 }
 
-html:has(#detail[open]) {
+html:has(dialog[open]) {
     overflow: hidden;
+    overscroll-behavior: none;
 }
 
 dialog {
@@ -521,6 +522,7 @@ dialog {
     max-width: 700px;
     max-height: 90vh;
     overflow: auto;
+    overscroll-behavior: contain;
     padding: 64px 24px 24px;
     border: 1px solid #b2c3ad;
     color: #223c30;

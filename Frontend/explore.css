@@ -15,10 +15,6 @@
     margin: 0;
 }
 
-html:has(#explore-detail[open]) {
-    overflow: hidden;
-}
-
 #explore-photo {
     display: block;
     width: 100%;
